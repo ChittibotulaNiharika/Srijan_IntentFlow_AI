@@ -17,7 +17,7 @@ load_dotenv(_env_backend, override=True)
 load_dotenv(override=False)
 
 # Small instruct model; override if your account has access to another model
-DEFAULT_HF_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
+DEFAULT_HF_MODEL = "Qwen/Qwen2.5-7B-Instruct"
 
 _client: Optional[InferenceClient] = None
 MODEL = os.getenv("HF_MODEL", DEFAULT_HF_MODEL).strip()
@@ -467,19 +467,13 @@ def generate_workflow(goal: str, duration: int) -> list[dict[str, Any]]:
         "- Topic\n"
         "- Topic\n"
     )
-    try:
-        raw = _chat_complete(
-            "You create study and project plans. When asked for JSON array, output only valid JSON.",
-            user,
-            temperature=0.4,
-            max_tokens=2048,
-        ).strip()
-        phases = _parse_structured_workflow(raw, duration)
-    except Exception:
-        return _fallback_message_plan(
-            duration=duration,
-            reason="AI response unavailable. Showing fallback structured plan.",
-        )
+    raw = _chat_complete(
+        "You create study and project plans. When asked for JSON array, output only valid JSON.",
+        user,
+        temperature=0.4,
+        max_tokens=2048,
+    ).strip()
+    phases = _parse_structured_workflow(raw, duration)
 
     normalized: list[dict[str, Any]] = []
     for p in phases:
@@ -559,19 +553,13 @@ def adapt_workflow(
         "- Topic\n"
         "- Topic\n"
     )
-    try:
-        raw = _chat_complete(
-            "You rebalance schedules after missed work. Output only valid JSON array.",
-            user,
-            temperature=0.3,
-            max_tokens=2048,
-        ).strip()
-        phases = _parse_structured_workflow(raw, duration)
-    except Exception:
-        return _fallback_message_plan(
-            duration=duration,
-            reason="Adaptation AI response unavailable. Showing fallback structured plan.",
-        )
+    raw = _chat_complete(
+        "You rebalance schedules after missed work. Output only valid JSON array.",
+        user,
+        temperature=0.3,
+        max_tokens=2048,
+    ).strip()
+    phases = _parse_structured_workflow(raw, duration)
 
     normalized: list[dict[str, Any]] = []
     for p in phases:
