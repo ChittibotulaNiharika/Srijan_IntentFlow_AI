@@ -124,20 +124,31 @@ def _message_content(out: Any) -> str:
     return str(out)
 
 
+# Multipliers for converting time units to days.
+_UNIT_TO_DAYS: dict[str, int] = {
+    "day": 1, "days": 1,
+    "week": 7, "weeks": 7,
+    "month": 30, "months": 30,
+    "year": 365, "years": 365,
+}
+
+_DURATION_RE = re.compile(
+    r"(\d{1,4})\s*(" + "|".join(_UNIT_TO_DAYS.keys()) + r")\b",
+    re.IGNORECASE,
+)
+
+
 def _extract_duration_from_text(text: str) -> int:
     """
-    Best-effort duration extraction for the deterministic fallback.
+    Best-effort duration extraction supporting days, weeks, months, and years.
     """
     t = text.lower()
-    # Common patterns: "in 30 days", "30 days", "for 20 day".
-    m = re.search(r"(\d{1,4})\s*(?:day|days)\b", t)
-    if not m:
-        m = re.search(r"in\s+(\d{1,4})\s*(?:day|days)\b", t)
-    if not m:
-        m = re.search(r"for\s+(\d{1,4})\s*(?:day|days)\b", t)
+    m = _DURATION_RE.search(t)
     if m:
         try:
-            d = int(m.group(1))
+            value = int(m.group(1))
+            unit = m.group(2).lower()
+            d = value * _UNIT_TO_DAYS.get(unit, 1)
             if 1 <= d <= 3650:
                 return d
         except (TypeError, ValueError):
@@ -404,6 +415,14 @@ def extract_intent(user_input: str) -> dict[str, Any]:
     user = (
         "Extract structured information from this goal.\n"
         "Return JSON with keys: goal, duration (in days), domain.\n\n"
+        "IMPORTANT: Convert all time units to DAYS before responding.\n"
+        "  - 1 week = 7 days\n"
+        "  - 1 month = 30 days\n"
+        "  - 1 year = 365 days\n"
+        "Examples:\n"
+        '  \"5 months\" → duration: 150\n'
+        '  \"2 weeks\" → duration: 14\n'
+        '  \"1 year\" → duration: 365\n\n'
         f"Input: {user_input}\n\n"
         "Respond with only valid JSON, no markdown."
     )
@@ -435,43 +454,108 @@ def extract_intent(user_input: str) -> dict[str, Any]:
             data["duration"] = int(duration)
         except (TypeError, ValueError):
             data["duration"] = 30
+
+    llm_duration = int(data.get("duration") or 30)
+
+    # Cross-validate: if the user clearly said months/weeks/years, make sure
+    # the LLM actually converted properly. Prefer our regex parser when the
+    # LLM appears to have returned the raw number without multiplying.
+    regex_duration = _extract_duration_from_text(user_input)
+    if regex_duration != 30:  # regex found a real match (not the default)
+        # If the LLM returned the raw number (e.g. 5 for "5 months") or a
+        # value that's suspiciously small compared to the regex result,
+        # trust the regex.
+        if llm_duration < regex_duration and regex_duration > 7:
+            llm_duration = regex_duration
+
     return {
         "goal": str(data.get("goal", "")).strip() or user_input[:200],
-        "duration": int(data.get("duration") or 30),
+        "duration": llm_duration,
         "domain": str(data.get("domain", "general")).strip(),
     }
 
 
 def generate_workflow(goal: str, duration: int) -> list[dict[str, Any]]:
-    # Prompt is intentionally strict to improve depth/quality and enforce a parseable format.
+    # Build a prompt that adapts to the duration length.
+    if duration <= 10:
+        # Short plans: day-by-day
+        grouping_instruction = (
+            "Create a day-by-day plan. Each day gets its own block.\n"
+        )
+        format_example = (
+            "STRICT OUTPUT FORMAT:\n\n"
+            "Day 1:\n"
+            "- Specific topic or task\n"
+            "- Specific topic or task\n"
+            "- Specific topic or task\n\n"
+            "Day 2:\n"
+            "- Specific topic or task\n"
+            "- Specific topic or task\n"
+            "- Specific topic or task\n"
+        )
+    elif duration <= 30:
+        # Medium plans: group by weeks
+        num_weeks = max(1, (duration + 6) // 7)
+        grouping_instruction = (
+            f"Group the {duration} days into approximately {num_weeks} weekly phases.\n"
+            "Use day ranges like 'Day 1-7:', 'Day 8-14:', etc.\n"
+            "Do NOT list every single day — group into week-long blocks.\n"
+        )
+        format_example = (
+            "STRICT OUTPUT FORMAT:\n\n"
+            "Day 1-7:\n"
+            "- Specific topic or task for this week\n"
+            "- Specific topic or task for this week\n"
+            "- Specific topic or task for this week\n\n"
+            "Day 8-14:\n"
+            "- Specific topic or task for this week\n"
+            "- Specific topic or task for this week\n"
+            "- Specific topic or task for this week\n"
+        )
+    else:
+        # Long plans: group by multi-week phases
+        num_phases = min(8, max(4, duration // 20))
+        phase_len = duration // num_phases
+        grouping_instruction = (
+            f"Group the {duration} days into {num_phases} phases of ~{phase_len} days each.\n"
+            "Use day ranges like 'Day 1-20:', 'Day 21-40:', etc.\n"
+            "Do NOT list individual days — you MUST use multi-day ranges.\n"
+            "Each phase should cover a thematic block of the goal.\n"
+        )
+        format_example = (
+            "STRICT OUTPUT FORMAT:\n\n"
+            f"Day 1-{phase_len}:\n"
+            "- Specific topic or focus area for this phase\n"
+            "- Specific topic or focus area for this phase\n"
+            "- Specific topic or focus area for this phase\n\n"
+            f"Day {phase_len + 1}-{phase_len * 2}:\n"
+            "- Specific topic or focus area for this phase\n"
+            "- Specific topic or focus area for this phase\n"
+            "- Specific topic or focus area for this phase\n"
+        )
+
     user = (
-        "You are an expert academic planner for engineering exams.\n\n"
-        "Create a highly detailed, topic-wise study plan.\n\n"
+        "You are an expert planner.\n\n"
+        "Create a highly detailed, topic-wise plan.\n\n"
         f"User Goal: {goal}\n"
         f"Duration: {duration} days\n\n"
         "Instructions:\n"
         "- The plan MUST be detailed and specific\n"
-        "- Each day should include 3-5 bullet points\n"
+        "- Each section should include 3-5 bullet points\n"
         "- Avoid generic phrases like \"learn basics\"\n"
         "- Break into clear subtopics\n"
-        "- If duration is short (<=10 days), create a day-by-day plan\n"
-        "- If duration is long (>10 days), group into phases with detail\n"
-        "- Make it realistic and practical\n\n"
-        "STRICT OUTPUT FORMAT:\n\n"
-        "Day 1:\n"
-        "- Topic\n"
-        "- Topic\n"
-        "- Topic\n\n"
-        "Day 2:\n"
-        "- Topic\n"
-        "- Topic\n"
-        "- Topic\n"
+        f"- {grouping_instruction}"
+        "- Make it realistic and practical\n"
+        f"- The plan MUST cover ALL {duration} days from Day 1 to Day {duration}\n\n"
+        f"{format_example}"
     )
+    # Scale token budget based on duration to avoid truncation.
+    max_tok = 2048 if duration <= 14 else (3000 if duration <= 60 else 4096)
     raw = _chat_complete(
-        "You create study and project plans. When asked for JSON array, output only valid JSON.",
+        "You create study and project plans. Output structured day plans.",
         user,
         temperature=0.4,
-        max_tokens=2048,
+        max_tokens=max_tok,
     ).strip()
     phases = _parse_structured_workflow(raw, duration)
 
