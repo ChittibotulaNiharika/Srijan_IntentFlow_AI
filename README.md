@@ -5,12 +5,11 @@
   </p>
   <p align="center">
     <a href="#features">Features</a> •
-    <a href="#demo">Demo</a> •
+    <a href="#showcase">Showcase</a> •
     <a href="#tech-stack">Tech Stack</a> •
     <a href="#getting-started">Getting Started</a> •
     <a href="#api-reference">API Reference</a> •
-    <a href="#architecture">Architecture</a> •
-    <a href="#license">License</a>
+    <a href="#architecture">Architecture</a>
   </p>
 </p>
 
@@ -18,16 +17,36 @@
 
 ## ✨ Overview
 
-**IntentFlow AI** is an intelligent goal-planning application that transforms free-form goals (e.g. *"Prepare for placements in 30 days"*) into detailed, day-by-day or phase-by-phase workflows. If you miss a day, the AI will **rebalance** your entire plan so you stay on track.
+**IntentFlow AI** is an intelligent, multi-session goal-planning application that transforms free-form goals (e.g., *"Master Data Structures in 3 weeks"* or *"Learn Guitar"*) into granular, strictly planned daily schedules or learning phases.
 
-Built with a **FastAPI** backend and a **React + Vite** frontend, it leverages **Hugging Face Inference API** to extract intent, generate plans, and adapt schedules on the fly.
+It uses a **6-Stage Pipeline** (`Goal` → `Topics` → `Plan` → `Track` → `Adapt` → `Explain`), powered by the **Hugging Face Inference API**, to not only generate custom curriculums but to intelligently **rebalance** them if you ever miss a day.
 
 ---
 
-## 📸 Demo
+## 📸 Showcase
 
+### 1. Multi-Session Navigation & Smart Goal Analysis
+Analyze any goal based on domain, extract durations dynamically, and manage multiple concurrent learning sessions through the sidebar.
 <p align="center">
-  <img src="demo.png" alt="IntentFlow AI Demo" width="700" />
+  <img src="assets/sidebar.png" alt="Sidebar and Goals" width="800" />
+</p>
+
+### 2. AI Topic Extraction
+The system intelligently extracts real-world, specific subtopics based on user goals. Select what you want to learn, or add custom topics manually.
+<p align="center">
+  <img src="assets/topics.png" alt="Topic Extraction" width="800" />
+</p>
+
+### 3. Generated Action Plans (with Carry-Forward Adaptability)
+Phase-by-phase action plans constrained strictly to your selected topics. Features one-click progress tracking and an **Adapt** panel to re-distribute tasks smoothly if you miss days.
+<p align="center">
+  <img src="assets/plan.png" alt="Generated Action Plan" width="800" />
+</p>
+
+### 4. Rich AI Phase Explanations
+Need a deeper dive? The **Explain** drawer offers a detailed strategy, rationale for the learning order, and practical execution tips for every single phase.
+<p align="center">
+  <img src="assets/explain.png" alt="AI Phase Explanation" width="800" />
 </p>
 
 ---
@@ -36,12 +55,14 @@ Built with a **FastAPI** backend and a **React + Vite** frontend, it leverages *
 
 | Feature | Description |
 |---------|-------------|
-| 🎯 **Intent Extraction** | Parses natural-language goals into structured fields — goal, duration (days), and domain |
-| 📋 **Workflow Generation** | Creates detailed, topic-wise day-by-day or phased study/project plans |
-| 🔄 **Adaptive Rebalancing** | Missed a day? The AI redistributes remaining tasks without overloading any single day |
-| 🛡️ **Deterministic Fallback** | Works even without an API token — falls back to a smart rule-based planner |
-| 🌐 **Domain Awareness** | Recognizes domains like Software Engineering, Data Science, Cybersecurity, and Placement Prep |
-| ⚡ **Real-time UI** | Clean, responsive dark-themed interface with loading states and error feedback |
+| 🎯 **Intent Extraction** | Parses natural-language goals into structured fields — goal, duration (days), and domain. |
+| 🗂 **Multi-Session Support** | Keep track of multiple distinct goals simultaneously. State automatically persists locally. |
+| 🏷️ **Topic Extraction** | Suggests specific, concrete subtopics avoiding generic filler, tailored to your exact domain. |
+| 📋 **Workflow Generation** | Creates customized phase-by-phase study/project plans restricted exactly to topics you selected. |
+| 🔄 **Adaptive Rebalancing** | Missed a day? The AI redistributes pending/missed tasks across future phases intelligently. |
+| 💡 **Phase Explanation** | AI-generated learning strategy, sequence rationale, and practical tips per phase. |
+| 🌐 **Domain Awareness** | Dynamically adapts tone/content for software engineering, music, fitness, data science, etc. |
+| ⚡ **Premium UI** | Dark-themed, glassmorphic React interface featuring slide-overs, badges, and responsive animations. |
 
 ---
 
@@ -51,70 +72,36 @@ Built with a **FastAPI** backend and a **React + Vite** frontend, it leverages *
 - **[FastAPI](https://fastapi.tiangolo.com/)** — High-performance Python web framework
 - **[Uvicorn](https://www.uvicorn.org/)** — ASGI server
 - **[Hugging Face Hub](https://huggingface.co/docs/huggingface_hub)** — Inference API client
-- **[Pydantic](https://docs.pydantic.dev/)** — Data validation
-- **[python-dotenv](https://github.com/theskumar/python-dotenv)** — Environment variable management
+- **[Pydantic](https://docs.pydantic.dev/)** — Strict data validation
 
 ### Frontend
-- **[React 18](https://react.dev/)** — UI library
+- **[React 18](https://react.dev/)** — UI Library
 - **[Vite 5](https://vite.dev/)** — Lightning-fast dev server and bundler
+- **Vanilla CSS** — Custom-written responsive tokens and responsive media breakpoints
 
-### AI Model
-- **[Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)** — Default LLM (configurable via `.env`)
-
----
-
-## 📁 Project Structure
-
-```
-IntentFlow-AI/
-├── backend/
-│   ├── main.py                          # FastAPI app entry point + CORS config
-│   ├── requirements.txt                 # Python dependencies
-│   ├── .env.example                     # Environment variable template
-│   ├── routes/
-│   │   ├── intent.py                    # POST /extract-intent
-│   │   └── workflow.py                  # POST /generate-workflow & /adapt-workflow
-│   └── services/
-│       ├── hf_inference_service.py      # HuggingFace inference + fallback logic
-│       └── hf_errors.py                 # Error mapping for HF API responses
-├── frontend/
-│   ├── index.html                       # HTML entry point
-│   ├── package.json                     # Node dependencies
-│   ├── vite.config.js                   # Vite configuration
-│   └── src/
-│       ├── main.js                      # React DOM entry
-│       ├── App.jsx                      # Main app — orchestrates API flow
-│       ├── index.css                    # Global styles (dark theme)
-│       └── components/
-│           ├── InputBox.jsx             # Goal input textarea + generate button
-│           └── WorkflowDisplay.jsx      # Timeline view + missed-day controls
-├── .gitignore
-└── README.md
-```
+### AI Capabilities
+- **[Qwen/Qwen2.5-7B-Instruct](https://huggingface.co/Qwen/Qwen2.5-7B-Instruct)** — Default intelligent core (configurable via `.env`)
 
 ---
 
 ## 🏁 Getting Started
 
 ### Prerequisites
-
 - **Python 3.10+**
 - **Node.js 18+** and **npm**
 - A **Hugging Face** account with an API token ([get one free](https://huggingface.co/settings/tokens))
 
 ### 1. Clone the Repository
-
 ```bash
-git clone https://github.com/<your-username>/IntentFlow-AI.git
-cd IntentFlow-AI
+git clone https://github.com/ChittibotulaNiharika/Srijan_IntentFlow_AI.git
+cd Srijan_IntentFlow_AI/IntentFlow
 ```
 
 ### 2. Backend Setup
-
 ```bash
 cd backend
 
-# (Optional) Create a virtual environment
+# Create a virtual environment (Optional but Recommended)
 python -m venv venv
 source venv/bin/activate      # Linux/Mac
 # venv\Scripts\activate       # Windows
@@ -124,21 +111,20 @@ pip install -r requirements.txt
 
 # Configure environment
 cp .env.example .env
+
 # Edit .env and add your Hugging Face token:
-#   HUGGING_FACE_HUB_TOKEN=hf_your_token_here
+# HUGGING_FACE_HUB_TOKEN=hf_your_token_here
 ```
 
 ### 3. Frontend Setup
-
 ```bash
-cd frontend
+cd ../frontend
 
 # Install dependencies
 npm install
 ```
 
 ### 4. Run the Application
-
 Open **two terminals**:
 
 **Terminal 1 — Backend** (runs on port 8000):
@@ -153,8 +139,6 @@ cd frontend
 npm run dev
 ```
 
-### 5. Open in Browser
-
 Navigate to **[http://localhost:5173](http://localhost:5173)** and start planning! 🎉
 
 ---
@@ -165,162 +149,74 @@ Create a `backend/.env` file based on `.env.example`:
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `HUGGING_FACE_HUB_TOKEN` | ✅ | — | Your HuggingFace API token ([get one here](https://huggingface.co/settings/tokens)) |
+| `HUGGING_FACE_HUB_TOKEN` | ✅ | — | Your HuggingFace API token |
 | `HF_MODEL` | ❌ | `Qwen/Qwen2.5-7B-Instruct` | Model ID to use for inference |
 | `HF_INFERENCE_PROVIDER` | ❌ | `auto` | Inference provider routing strategy |
 
-> **Note:** The app includes a deterministic fallback planner, so it will still generate plans even without a valid token — just without AI-powered specificity.
+> **Note:** The app includes a deterministic fallback planner, so it will still generate robust workflows even without a valid token — just without AI-powered granular tracking.
 
 ---
 
 ## 📡 API Reference
 
-### Health Check
-
-```
-GET /health
-```
-**Response:** `{ "status": "ok" }`
-
----
-
 ### Extract Intent
+`POST /extract-intent` -> Parses goal into string, duration integer, and domain string.
 
-```
-POST /extract-intent
-```
-
-Parses a natural-language goal into structured fields.
-
-**Request Body:**
-```json
-{
-  "goal": "Learn React and build a portfolio website in 20 days"
-}
-```
-
-**Response:**
-```json
-{
-  "goal": "Learn React and build a portfolio website",
-  "duration": 20,
-  "domain": "software engineering"
-}
-```
-
----
+### Extract Topics
+`POST /extract-topics` -> Returns array of specific conceptual subtopics (e.g. `["Linked Lists", "Graphs"]`)
 
 ### Generate Workflow
-
-```
-POST /generate-workflow
-```
-
-Generates a detailed phased plan from a goal and duration.
-
-**Request Body:**
-```json
-{
-  "goal": "Learn React and build a portfolio website",
-  "duration": 20
-}
-```
-
-**Response:**
-```json
-[
-  {
-    "start_day": 1,
-    "end_day": 1,
-    "description": "- Set up Node.js and create a React app with Vite\n- Understand JSX syntax and component structure\n- Build your first functional component"
-  },
-  {
-    "start_day": 2,
-    "end_day": 2,
-    "description": "- Learn props and state management with useState\n- Practice passing data between parent and child components\n- Build a simple counter app"
-  }
-]
-```
-
----
+`POST /generate-workflow` -> Generates structured phases dynamically distributed across the timeframe.
 
 ### Adapt Workflow
-
-```
-POST /adapt-workflow
-```
-
-Rebalances an existing plan after a missed day.
-
-**Request Body:**
-```json
-{
-  "current_plan": [
-    { "start_day": 1, "end_day": 3, "description": "Phase 1 tasks..." },
-    { "start_day": 4, "end_day": 7, "description": "Phase 2 tasks..." }
-  ],
-  "missed_day": 2
-}
-```
-
-**Response:** Updated plan array with redistributed tasks.
+`POST /adapt-workflow` -> Inputs the `current_plan` + `missed_day` and redistributes tasks contextually using AI logic.
 
 ---
 
 ## 🏗️ Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                    Frontend (React)                  │
-│                  http://localhost:5173                │
-│                                                      │
-│  ┌──────────┐   ┌───────────────────┐               │
-│  │ InputBox │──▶│       App.jsx      │               │
-│  └──────────┘   │  (state + fetch)   │               │
-│                 └────────┬──────────┘               │
-│  ┌──────────────────────┐│                          │
-│  │  WorkflowDisplay     │◀                          │
-│  │  (timeline + adapt)  │                           │
-│  └──────────────────────┘                           │
-└───────────────────┬─────────────────────────────────┘
-                    │ REST API calls
-                    ▼
-┌─────────────────────────────────────────────────────┐
-│                  Backend (FastAPI)                    │
-│                  http://localhost:8000                │
-│                                                      │
-│  ┌──────────────┐  ┌──────────────────┐             │
-│  │ /extract-    │  │ /generate-       │             │
-│  │  intent      │  │  workflow        │             │
-│  └──────┬───────┘  └────────┬─────────┘             │
-│         │                   │                        │
-│  ┌──────┴───────────────────┴─────────┐             │
-│  │      hf_inference_service.py       │             │
-│  │  (prompt engineering + parsing)    │             │
-│  └──────────────┬─────────────────────┘             │
-│                 │                                    │
-│  ┌──────────────▼─────────────────────┐             │
-│  │    Deterministic Fallback Engine   │             │
-│  │  (rule-based plan when AI fails)   │             │
-│  └────────────────────────────────────┘             │
-└───────────────────┬─────────────────────────────────┘
-                    │ Inference API
-                    ▼
-┌─────────────────────────────────────────────────────┐
+┌────────────────────────────────────────────────────────┐
+│                      Frontend (React)                  │
+│  State: sessions[], activeSessionId, localStorage      │
+│                                                        │
+│  ┌───────────────────┐      ┌─────────────────────────┐│
+│  │   InputBox (0)    │      │    TopicsPanel (1)      ││
+│  └───────────────────┘      └─────────────────────────┘│
+│  ┌───────────────────┐      ┌─────────────────────────┐│
+│  │WorkflowDisplay(2+)│      │    ExplainDrawer        ││
+│  └───────────────────┘      └─────────────────────────┘│
+└─────────────────────┬──────────────────────────────────┘
+                      │ REST API calls
+                      ▼
+┌────────────────────────────────────────────────────────┐
+│                    Backend (FastAPI)                   │
+│                                                        │
+│  ┌─────────────────┐ ┌──────────────┐ ┌──────────────┐ │
+│  │ /extract-intent │ │/extract-topic│ │/explain-phase│ │
+│  └─────────────────┘ └──────────────┘ └──────────────┘ │
+│  ┌─────────────────┐ ┌───────────────────────────────┐ │
+│  │/generate-workfl.│ │      /adapt-workflow          │ │
+│  └─────────────────┘ └───────────────────────────────┘ │
+└──────────────────────┬─────────────────────────────────┘
+                       │ Inference API
+                       ▼
+┌────────────────────────────────────────────────────────┐
 │            Hugging Face Inference API                 │
-│         Qwen/Qwen2.5-7B-Instruct (default)          │
-└─────────────────────────────────────────────────────┘
+│         Qwen/Qwen2.5-7B-Instruct (default)            │
+└────────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ## 🧩 How It Works
 
-1. **User enters a goal** in natural language (e.g. *"Prepare for placements in 30 days"*)
+1. **User enters a goal** in natural language (e.g. *"Master Data Structures in 3 weeks"*)
 2. **Intent extraction** — The AI parses the input into structured fields: `goal`, `duration`, and `domain`
-3. **Workflow generation** — A detailed day-by-day plan is generated with specific subtopics and activities
-4. **Display** — The plan renders as a timeline with color-coded phase cards
-5. **Adaptation** — If the user marks a missed day, the AI redistributes tasks across remaining days without overloading
+3. **Topic Generation** — Extractor identifies specialized subtopics based on the domain.
+4. **Workflow generation** — A detailed phase-by-phase plan is generated bound precisely to the chosen subtopics.
+5. **Display & Explanation** — The plan renders as a timeline. Users can open an 'Explain' drawer to understand the 'why' behind the AI's phase structure.
+6. **Adaptation** — If the user misses a day, the AI automatically and intelligently redistributes tasks across remaining days without overloading.
 
 ---
 
@@ -345,3 +241,4 @@ This project is open source and available under the [MIT License](LICENSE).
 <p align="center">
   Built with ❤️ using FastAPI, React, and Hugging Face
 </p>
+
