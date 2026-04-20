@@ -1,13 +1,13 @@
 """
 IntentFlow AI — FastAPI entrypoint.
-Mounts intent and workflow routes; enables CORS for local React dev server.
+Mounts intent, topics, workflow, and explain routes; enables CORS for local React dev server.
 """
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes import intent, workflow
+from routes import intent, workflow, topics, explain
 
-app = FastAPI(title="IntentFlow AI", version="0.1.0")
+app = FastAPI(title="IntentFlow AI", version="0.2.0")
 
 # Allow Vite (5173) and CRA (3000) during development
 app.add_middleware(
@@ -24,9 +24,11 @@ app.add_middleware(
 )
 
 app.include_router(intent.router)
+app.include_router(topics.router)
 app.include_router(workflow.router)
+app.include_router(explain.router)
 
 
 @app.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok"}
+    return {"status": "ok", "version": "0.2.0"}

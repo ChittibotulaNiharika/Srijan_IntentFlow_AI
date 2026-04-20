@@ -1,117 +1,181 @@
 /**
- * Timeline-style list of phases + missed-day controls.
+ * WorkflowDisplay — Timeline of phases with:
+ *  - Progress bar showing X / total days completed
+ *  - Per-phase "Mark Complete" toggle (all days in range)
+ *  - Per-phase "Explain This" button → triggers ExplainDrawer
+ *  - Adapt section (missed-day input + rebalance button)
  */
+
+/** Parse raw description string into clean bullet list items, stripping markdown. */
+function parseBullets(description) {
+  return description
+    .split("\n")
+    .filter((l) => l.trim())
+    .map((l) =>
+      l
+        .replace(/^[-•▸✓]\s*/, "")   // strip leading bullet chars
+        .replace(/\*\*/g, "")         // strip ** bold markers
+        .trim()
+    )
+    .filter(Boolean);
+}
+
 export default function WorkflowDisplay({
   tasks,
+  completedDays,
+  onToggleComplete,
+  onExplain,
+  totalDays,
   missedDay,
   onMissedDayChange,
-  onMissedTask,
+  onAdapt,
   loading,
 }) {
   if (!tasks.length) {
     return (
-      <p style={{ margin: 0, color: "#9aa5b1", fontSize: "0.9rem" }}>
+      <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>
         Generate a plan to see your schedule here.
       </p>
     );
   }
 
-  const maxDay = Math.max(
-    ...tasks.map((t) => Number(t.end_day) || 0),
-    1
-  );
+  const completedCount = [...completedDays].filter(
+    (d) => d >= 1 && d <= totalDays
+  ).length;
+  const progressPct =
+    totalDays > 0 ? Math.round((completedCount / totalDays) * 100) : 0;
 
   return (
-    <section style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
-      <h2 style={{ margin: 0, fontSize: "1.15rem" }}>Your workflow</h2>
-      <ol
-        style={{
-          margin: 0,
-          padding: 0,
-          listStyle: "none",
-          display: "flex",
-          flexDirection: "column",
-          gap: "0.65rem",
-        }}
-      >
-        {tasks.map((t, i) => (
-          <li
-            key={`${t.start_day}-${t.end_day}-${i}`}
+    <div className="workflow-section">
+      {/* Progress Bar */}
+      <div className="progress-bar-wrap">
+        <div className="progress-meta">
+          <span>Overall Progress</span>
+          <span>
+            <strong>{completedCount}</strong> / {totalDays} days complete (
+            {progressPct}%)
+          </span>
+        </div>
+        <div className="progress-track">
+          <div
+            className="progress-fill"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Section header */}
+      <div className="workflow-header">
+        <h2 className="workflow-title">📋 Your Plan</h2>
+        {completedCount > 0 && (
+          <span
             style={{
-              padding: "0.85rem 1rem",
-              background: "#1a2332",
-              borderLeft: "4px solid #38bdf8",
-              borderRadius: "6px",
+              fontSize: "0.75rem",
+              color: "var(--accent-green)",
+              fontWeight: 600,
             }}
           >
-            <div
-              style={{
-                fontWeight: 700,
-                color: "#7dd3fc",
-                marginBottom: "0.35rem",
-                fontSize: "0.85rem",
-              }}
+            {progressPct}% done 🎉
+          </span>
+        )}
+      </div>
+
+      {/* Phase Cards */}
+      <ol className="phase-list">
+        {tasks.map((t, i) => {
+          const phaseDays = Array.from(
+            { length: t.end_day - t.start_day + 1 },
+            (_, k) => t.start_day + k
+          );
+          const isComplete = phaseDays.every((d) => completedDays.has(d));
+          const bullets = parseBullets(t.description);
+
+          return (
+            <li
+              key={`${t.start_day}-${t.end_day}-${i}`}
+              className={`phase-card ${isComplete ? "completed" : ""}`}
             >
-              Day {t.start_day}–{t.end_day}
-            </div>
-            <div style={{ fontSize: "0.95rem", lineHeight: 1.45 }}>
-              {t.description}
-            </div>
-          </li>
-        ))}
+              {/* Card Header */}
+              <div className="phase-header">
+                <div
+                  className={`phase-day-range ${isComplete ? "done-range" : ""}`}
+                >
+                  {isComplete ? "✓" : "◈"} Day {t.start_day}
+                  {t.start_day !== t.end_day ? `–${t.end_day}` : ""}
+                </div>
+
+                <div className="phase-actions">
+                  <button
+                    className="btn-explain"
+                    onClick={() => onExplain(t)}
+                    disabled={loading}
+                    title="Get AI explanation for this phase"
+                  >
+                    💡 Explain
+                  </button>
+                  <button
+                    className={`btn-complete ${isComplete ? "done" : ""}`}
+                    onClick={() => onToggleComplete(t)}
+                    disabled={loading}
+                    title={
+                      isComplete
+                        ? "Click to mark as incomplete"
+                        : "Click to mark as complete"
+                    }
+                  >
+                    {isComplete ? "✓ Done" : "○ Mark Complete"}
+                  </button>
+                </div>
+              </div>
+
+              {/* Bullet List */}
+              <ul className="phase-bullets">
+                {bullets.map((b, bi) => (
+                  <li key={bi}>
+                    <span className="bullet-arrow">▸</span>
+                    {b}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          );
+        })}
       </ol>
 
-      <div
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: "0.75rem",
-          paddingTop: "0.5rem",
-        }}
-      >
-        <label
-          htmlFor="missed-day"
-          style={{ fontSize: "0.9rem", color: "#9aa5b1" }}
-        >
-          Missed day
-        </label>
-        <input
-          id="missed-day"
-          type="number"
-          min={1}
-          max={maxDay}
-          value={missedDay}
-          onChange={(e) =>
-            onMissedDayChange(Math.max(1, parseInt(e.target.value, 10) || 1))
-          }
-          disabled={loading}
-          style={{
-            width: "4.5rem",
-            padding: "0.4rem",
-            borderRadius: "6px",
-            border: "1px solid #2d3a4d",
-            background: "#0f1419",
-            color: "#e7ecf3",
-          }}
-        />
-        <button
-          type="button"
-          onClick={onMissedTask}
-          disabled={loading}
-          style={{
-            padding: "0.5rem 1rem",
-            fontWeight: 600,
-            border: "1px solid #f59e0b",
-            borderRadius: "8px",
-            background: "transparent",
-            color: "#fbbf24",
-            cursor: loading ? "not-allowed" : "pointer",
-          }}
-        >
-          Missed task — rebalance
-        </button>
+      {/* Adapt / Rebalance Panel */}
+      <div className="card adapt-panel">
+        <span className="adapt-label">⚡ Missed a day or falling behind?</span>
+        <div className="adapt-controls">
+          <span style={{ fontSize: "0.78rem", color: "var(--text-muted)" }}>
+            Missed Day
+          </span>
+          <input
+            id="missed-day-input"
+            type="number"
+            className="adapt-day-input"
+            min={1}
+            max={totalDays}
+            value={missedDay}
+            onChange={(e) =>
+              onMissedDayChange(Math.max(1, parseInt(e.target.value, 10) || 1))
+            }
+            disabled={loading}
+          />
+          <button
+            id="rebalance-btn"
+            className="btn-warn"
+            onClick={onAdapt}
+            disabled={loading}
+          >
+            🔄 Rebalance Plan
+          </button>
+          {completedDays.size > 0 && (
+            <span className="adapt-note">
+              {completedDays.size} days marked done — carry-forward active
+            </span>
+          )}
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

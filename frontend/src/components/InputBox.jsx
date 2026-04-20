@@ -1,58 +1,92 @@
 /**
- * Goal text field + trigger to extract intent and build the workflow.
+ * Goal input with example prompts and keyboard shortcut (Ctrl+Enter).
+ * Fix C2: Shake animation + tooltip when user tries to submit empty textarea.
  */
-export default function InputBox({
-  value,
-  onChange,
-  onGenerate,
-  disabled,
-}) {
+import { useState } from "react";
+
+const EXAMPLES = [
+  "Learn Python in 30 days",
+  "Prepare for placements in 2 months",
+  "Build a React portfolio in 3 weeks",
+  "Master data science in 60 days",
+];
+
+export default function InputBox({ value, onChange, onGenerate, disabled }) {
+  const [shaking, setShaking] = useState(false);
+
+  const handleGenerate = () => {
+    if (!value.trim()) {
+      // Shake the button to signal "please fill in the goal first"
+      setShaking(true);
+      setTimeout(() => setShaking(false), 600);
+      return;
+    }
+    onGenerate();
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      handleGenerate();
+    }
+  };
+
   return (
-    <section
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        gap: "0.75rem",
-      }}
-    >
-      <label htmlFor="goal-input" style={{ fontWeight: 600, fontSize: "0.9rem" }}>
-        Your goal
-      </label>
-      <textarea
-        id="goal-input"
-        rows={4}
-        placeholder='e.g. Prepare for placements in 30 days'
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        disabled={disabled}
-        style={{
-          width: "100%",
-          padding: "0.75rem",
-          borderRadius: "8px",
-          border: "1px solid #2d3a4d",
-          background: "#1a2332",
-          color: "#e7ecf3",
-          fontSize: "1rem",
-          resize: "vertical",
-        }}
-      />
-      <button
-        type="button"
-        onClick={onGenerate}
-        disabled={disabled || !value.trim()}
-        style={{
-          alignSelf: "flex-start",
-          padding: "0.6rem 1.25rem",
-          fontWeight: 600,
-          border: "none",
-          borderRadius: "8px",
-          background: disabled || !value.trim() ? "#3d4f66" : "#38bdf8",
-          color: "#0f1419",
-          cursor: disabled || !value.trim() ? "not-allowed" : "pointer",
-        }}
-      >
-        Generate plan
-      </button>
-    </section>
+    <div className="card input-card">
+      <div>
+        <label htmlFor="goal-input" className="input-label">
+          What do you want to achieve?
+        </label>
+        <textarea
+          id="goal-input"
+          className="goal-textarea"
+          rows={4}
+          placeholder="e.g. Learn Python in 30 days · Prepare for placements in 2 months..."
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled}
+        />
+      </div>
+
+      <div>
+        <p className="input-hint" style={{ marginBottom: "0.45rem" }}>
+          Try an example:
+        </p>
+        <div className="example-pills">
+          {EXAMPLES.map((ex) => (
+            <span
+              key={ex}
+              className="example-pill"
+              onClick={() => !disabled && onChange(ex)}
+            >
+              {ex}
+            </span>
+          ))}
+        </div>
+      </div>
+
+      <div className="input-footer">
+        <p className="input-hint">
+          <strong>Tip:</strong> Include a timeframe for the best plan.{" "}
+          <span style={{ color: "var(--text-subtle)" }}>Ctrl+Enter to submit.</span>
+        </p>
+        <button
+          id="analyze-goal-btn"
+          className={`btn-primary${shaking ? " btn-shake" : ""}`}
+          type="button"
+          onClick={handleGenerate}
+          disabled={disabled}
+          title={!value.trim() ? "Enter a goal to continue" : undefined}
+        >
+          {disabled ? (
+            <>
+              <span className="spinner" /> Analyzing…
+            </>
+          ) : (
+            "Analyze Goal →"
+          )}
+        </button>
+      </div>
+    </div>
   );
 }

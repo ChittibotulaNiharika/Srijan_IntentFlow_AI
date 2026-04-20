@@ -20,6 +20,7 @@ class WorkflowPhase(BaseModel):
 class GenerateWorkflowRequest(BaseModel):
     goal: str = Field(..., min_length=1)
     duration: int = Field(..., ge=1, le=3650)
+    topics: list[str] | None = Field(default=None, description="Selected topics to strictly follow")
 
     @field_validator("duration", mode="before")
     @classmethod
@@ -30,6 +31,10 @@ class GenerateWorkflowRequest(BaseModel):
 class AdaptWorkflowRequest(BaseModel):
     current_plan: list[dict[str, Any]]
     missed_day: int = Field(..., ge=1)
+    completed_days: list[int] | None = Field(
+        default=None,
+        description="Days the user has marked as complete — enables carry-forward logic",
+    )
 
     @field_validator("missed_day", mode="before")
     @classmethod
@@ -40,7 +45,7 @@ class AdaptWorkflowRequest(BaseModel):
 @router.post("/generate-workflow", response_model=list[WorkflowPhase])
 def post_generate_workflow(body: GenerateWorkflowRequest) -> list[dict[str, Any]]:
     try:
-        tasks = generate_workflow(body.goal.strip(), body.duration)
+        tasks = generate_workflow(body.goal.strip(), body.duration, body.topics)
         return tasks
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e)) from e
@@ -57,7 +62,7 @@ def post_adapt_workflow(body: AdaptWorkflowRequest) -> list[dict[str, Any]]:
     if not body.current_plan:
         raise HTTPException(status_code=400, detail="current_plan is empty")
     try:
-        tasks = adapt_workflow(body.current_plan, body.missed_day)
+        tasks = adapt_workflow(body.current_plan, body.missed_day, body.completed_days)
         return tasks
     except RuntimeError as e:
         raise HTTPException(status_code=500, detail=str(e)) from e

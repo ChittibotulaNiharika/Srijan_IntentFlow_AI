@@ -105,8 +105,8 @@ IntentFlow-AI/
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/ChittibotulaNiharika/Srijan_IntentFlow_AI.git
-cd Srijan_IntentFlow_AI
+git clone https://github.com/<your-username>/IntentFlow-AI.git
+cd IntentFlow-AI
 ```
 
 ### 2. Backend Setup
@@ -286,19 +286,19 @@ Rebalances an existing plan after a missed day.
                     │ REST API calls
                     ▼
 ┌─────────────────────────────────────────────────────┐
-│                  Backend (FastAPI)                  │
-│                  http://localhost:8000              │
-│                                                     │
+│                  Backend (FastAPI)                    │
+│                  http://localhost:8000                │
+│                                                      │
 │  ┌──────────────┐  ┌──────────────────┐             │
 │  │ /extract-    │  │ /generate-       │             │
 │  │  intent      │  │  workflow        │             │
 │  └──────┬───────┘  └────────┬─────────┘             │
-│         │                   │                       │
+│         │                   │                        │
 │  ┌──────┴───────────────────┴─────────┐             │
 │  │      hf_inference_service.py       │             │
 │  │  (prompt engineering + parsing)    │             │
 │  └──────────────┬─────────────────────┘             │
-│                 │                                   │
+│                 │                                    │
 │  ┌──────────────▼─────────────────────┐             │
 │  │    Deterministic Fallback Engine   │             │
 │  │  (rule-based plan when AI fails)   │             │
@@ -307,7 +307,7 @@ Rebalances an existing plan after a missed day.
                     │ Inference API
                     ▼
 ┌─────────────────────────────────────────────────────┐
-│            Hugging Face Inference API               │
+│            Hugging Face Inference API                 │
 │         Qwen/Qwen2.5-7B-Instruct (default)          │
 └─────────────────────────────────────────────────────┘
 ```
